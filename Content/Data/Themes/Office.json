@@ -2,7 +2,12 @@
   "version": 3,
   "id": "office",
   "title": "Офис",
-  "ceilings": [],
+  "ceilings": [
+    {
+      "id": "ceiling_panel_white",
+      "material": "/Game/Materials/Generated/CeilingPanels/MI_CeilingPanel_White.MI_CeilingPanel_White"
+    }
+  ],
   "walls": [
     {
       "id": "liquid_wallpaper_wang_set1",
@@ -29,7 +34,12 @@
       "wang_period_meters": 4.0
     }
   ],
-  "floors": [],
+  "floors": [
+    {
+      "id": "carpet_office_slate",
+      "material": "/Game/Materials/Generated/Carpet/MI_Carpet_OfficeSlate.MI_Carpet_OfficeSlate"
+    }
+  ],
   "furniture": [
     {
       "id": "office_chair",
