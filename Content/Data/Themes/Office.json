@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "id": "office",
+  "title": "Офис",
+  "ceilings": [],
+  "walls": [
+    {
+      "id": "liquid_wallpaper_wang_set1",
+      "material": "/Game/Materials/Generated/LiquidWallpaper/MI_LiquidWallpaper_WangSet1.MI_LiquidWallpaper_WangSet1",
+      "wang_set": "WangSet1",
+      "wang_tile_meters": 0.5,
+      "wang_grid": "8x8",
+      "wang_period_meters": 4.0
+    },
+    {
+      "id": "liquid_wallpaper_wang_set2",
+      "material": "/Game/Materials/Generated/LiquidWallpaper/MI_LiquidWallpaper_WangSet2.MI_LiquidWallpaper_WangSet2",
+      "wang_set": "WangSet2",
+      "wang_tile_meters": 0.5,
+      "wang_grid": "8x8",
+      "wang_period_meters": 4.0
+    },
+    {
+      "id": "liquid_wallpaper_wang_set3",
+      "material": "/Game/Materials/Generated/LiquidWallpaper/MI_LiquidWallpaper_WangSet3.MI_LiquidWallpaper_WangSet3",
+      "wang_set": "WangSet3",
+      "wang_tile_meters": 0.5,
+      "wang_grid": "8x8",
+      "wang_period_meters": 4.0
+    }
+  ],
+  "floors": [],
+  "furniture": [
+    {
+      "id": "office_chair",
+      "actor": "/Game/Furniture/Blueprints/BP_OfficeChair.BP_OfficeChair_C"
+    },
+    {
+      "id": "office_table",
+      "actor": "/Game/Furniture/Blueprints/BP_OfficeTable.BP_OfficeTable_C"
+    },
+    {
+      "id": "office_shelf",
+      "actor": "/Game/Furniture/Blueprints/BP_OfficeShelf.BP_OfficeShelf_C"
+    }
+  ],
+  "lights": [
+    {
+      "id": "office_ceiling_light",
+      "actor": "/Game/Furniture/Blueprints/BP_OfficeCeilingLight.BP_OfficeCeilingLight_C"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Служебные папки Unreal Engine
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# Кэш Visual Studio / Rider
+.idea/
+.vscode/
+
+# Промежуточные исходники и превью (остаются локально, в репозиторий не входят)
+SourceArt/LiquidWallpaperWang/WangSet*/
+SourceArt/LiquidWallpaperWang/Preview_*.png
+SourceArt/LiquidWallpaper/Preview_*.png
