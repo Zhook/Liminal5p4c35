@@ -1195,9 +1195,13 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 	}
 	UE_LOG(LogLiminalSpace, Log, TEXT("Themes: '%s' placed %d theme lights"), *Theme, LightPlacements.Num());
 
-	// theme furniture: physics-enabled office props randomly placed inside non-stair rooms on every floor
+	// theme furniture: physics-enabled office props randomly placed inside non-stair rooms on every floor.
+	// Total target is a random number in [3 * lights, 9 * lights] (lights = placed theme light fixtures).
 	TArray<FThemeFurniturePlacement> FurniturePlacements;
-	if (ThemeSel.FurnitureActors.Num() > 0)
+	const int32 TargetFurniture = (ThemeSel.FurnitureActors.Num() > 0 && LightPlacements.Num() > 0)
+		? FMath::Min(1152, RandInt(3 * LightPlacements.Num(), 9 * LightPlacements.Num()))
+		: 0;
+	if (TargetFurniture > 0)
 	{
 		struct FPlacedFurnitureBox
 		{
@@ -1205,6 +1209,14 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 			double Y = 0.0;
 			double HX = 0.0;
 			double HY = 0.0;
+		};
+		struct FGenFurnitureRoom
+		{
+			int32 Floor = 0;
+			int32 RoomId = 0;
+			TArray<int32> Cells;
+			TArray<FPlacedFurnitureBox> Placed;
+			bool bFull = false;
 		};
 		auto FurnitureFootprint = [](const FString& ClassPath, double& OutHX, double& OutHY, bool& bOutFourYaw)
 		{
@@ -1229,179 +1241,221 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 		const double WallMargin = 15.0; // keep clear of wall centerlines (internal walls are 20 cm thick)
 		const double WalkClear = 20.0;  // extra clearance around doorways/openings
 		const double ItemGap = 20.0;    // gap between placed furniture boxes
-		for (int32 f = 0; f < NF && FurniturePlacements.Num() < 64; ++f)
+		TArray<FGenFurnitureRoom> GenRooms;
+		for (int32 f = 0; f < NF; ++f)
 		{
 			const int32 Base = f * Area;
 			const int32 K = (f < RoomCounts.Num()) ? RoomCounts[f] : 0;
 			const int32 StairRoom = (f < FloorStairRoom.Num()) ? FloorStairRoom[f] : -1;
-			TArray<FPlacedFurnitureBox> Placed;
-			for (int32 r = 0; r < K && FurniturePlacements.Num() < 64; ++r)
+			for (int32 r = 0; r < K; ++r)
 			{
 				if (r == StairRoom)
 				{
 					continue;
 				}
-				TArray<int32> RoomCells;
+				FGenFurnitureRoom GR;
+				GR.Floor = f;
+				GR.RoomId = r;
 				for (int32 c = 0; c < Area; ++c)
 				{
 					if (Owner[Base + c] == r)
 					{
-						RoomCells.Add(c);
+						GR.Cells.Add(c);
 					}
 				}
-				if (RoomCells.Num() == 0)
+				if (GR.Cells.Num() > 0)
 				{
-					continue;
+					GenRooms.Add(MoveTemp(GR));
 				}
-				const int32 Target = FMath::Clamp(RoomCells.Num() / 3, 1, 3);
-				int32 PlacedInRoom = 0;
-				for (int32 Attempt = 0; Attempt < Target * 50 && PlacedInRoom < Target && FurniturePlacements.Num() < 64; ++Attempt)
+			}
+		}
+		// shuffle room order so leftover furniture is not always placed in the same rooms
+		for (int32 i = GenRooms.Num() - 1; i > 0; --i)
+		{
+			const int32 j = RandInt(0, i);
+			if (i != j)
+			{
+				GenRooms.Swap(i, j);
+			}
+		}
+		auto TryPlaceFurniture = [&](FGenFurnitureRoom& GR) -> bool
+		{
+			const int32 f = GR.Floor;
+			const int32 r = GR.RoomId;
+			const int32 Base = f * Area;
+			for (int32 Attempt = 0; Attempt < 100; ++Attempt)
+			{
+				const FString& ClassPath = ThemeSel.FurnitureActors[FMath::RandRange(0, ThemeSel.FurnitureActors.Num() - 1)];
+				double HX = 0.0, HY = 0.0;
+				bool bFourYaw = false;
+				FurnitureFootprint(ClassPath, HX, HY, bFourYaw);
+				const int32 YawSteps = bFourYaw ? 4 : 2;
+				const double Yaw = 90.0 * RandInt(0, YawSteps - 1);
+				if ((FMath::RoundToInt(Yaw) % 180) == 90)
 				{
-					const FString& ClassPath = ThemeSel.FurnitureActors[FMath::RandRange(0, ThemeSel.FurnitureActors.Num() - 1)];
-					double HX = 0.0, HY = 0.0;
-					bool bFourYaw = false;
-					FurnitureFootprint(ClassPath, HX, HY, bFourYaw);
-					const double Yaw = bFourYaw ? (90.0 * RandInt(0, 3)) : (90.0 * RandInt(0, 1));
-					if ((FMath::RoundToInt(Yaw) % 180) == 90)
+					Swap(HX, HY);
+				}
+				const int32 CellIdx = GR.Cells[RandInt(0, GR.Cells.Num() - 1)];
+				const int32 Ci = CellIdx % NX;
+				const int32 Cj = CellIdx / NX;
+				const double JX = FMath::FRandRange(-6.0, 6.0);
+				const double JY = FMath::FRandRange(-6.0, 6.0);
+				const double CX = -static_cast<double>(D) * 0.5 + (static_cast<double>(Ci) + 0.5) * CellX + JX;
+				const double CY = -static_cast<double>(W) * 0.5 + (static_cast<double>(Cj) + 0.5) * CellY + JY;
+				bool bValid = true;
+				// 1) the footprint expanded by WallMargin must lie entirely inside cells owned by this room
+				{
+					const double EX = HX + WallMargin, EY = HY + WallMargin;
+					const double MinX = CX - EX, MaxX = CX + EX, MinY = CY - EY, MaxY = CY + EY;
+					const int32 C0 = FMath::FloorToInt((MinX + static_cast<double>(D) * 0.5) / CellX);
+					const int32 C1 = FMath::FloorToInt((MaxX + static_cast<double>(D) * 0.5) / CellX - 1e-6);
+					const int32 R0 = FMath::FloorToInt((MinY + static_cast<double>(W) * 0.5) / CellY);
+					const int32 R1 = FMath::FloorToInt((MaxY + static_cast<double>(W) * 0.5) / CellY - 1e-6);
+					if (C0 < 0 || R0 < 0 || C1 >= NX || R1 >= NY)
 					{
-						Swap(HX, HY);
+						bValid = false;
 					}
-					const int32 CellIdx = RoomCells[RandInt(0, RoomCells.Num() - 1)];
-					const int32 Ci = CellIdx % NX;
-					const int32 Cj = CellIdx / NX;
-					const double JX = FMath::FRandRange(-6.0, 6.0);
-					const double JY = FMath::FRandRange(-6.0, 6.0);
-					const double CX = -static_cast<double>(D) * 0.5 + (static_cast<double>(Ci) + 0.5) * CellX + JX;
-					const double CY = -static_cast<double>(W) * 0.5 + (static_cast<double>(Cj) + 0.5) * CellY + JY;
-					bool bValid = true;
-					// 1) the footprint expanded by WallMargin must lie entirely inside cells owned by this room
+					else
 					{
-						const double EX = HX + WallMargin, EY = HY + WallMargin;
-						const double MinX = CX - EX, MaxX = CX + EX, MinY = CY - EY, MaxY = CY + EY;
-						const int32 C0 = FMath::FloorToInt((MinX + static_cast<double>(D) * 0.5) / CellX);
-						const int32 C1 = FMath::FloorToInt((MaxX + static_cast<double>(D) * 0.5) / CellX - 1e-6);
-						const int32 R0 = FMath::FloorToInt((MinY + static_cast<double>(W) * 0.5) / CellY);
-						const int32 R1 = FMath::FloorToInt((MaxY + static_cast<double>(W) * 0.5) / CellY - 1e-6);
-						if (C0 < 0 || R0 < 0 || C1 >= NX || R1 >= NY)
+						for (int32 rr = R0; rr <= R1 && bValid; ++rr)
 						{
-							bValid = false;
+							for (int32 cc = C0; cc <= C1; ++cc)
+							{
+								if (Owner[Base + cc + rr * NX] != r)
+								{
+									bValid = false;
+									break;
+								}
+							}
+						}
+					}
+				}
+				const double ClearHX = HX + WalkClear, ClearHY = HY + WalkClear;
+				// 2) keep clear of doorless openings and WorldDoors / the ground-floor entrance
+				if (bValid)
+				{
+					for (const FOpenEntry& Open : Opens)
+					{
+						if (Open.Floor != f)
+						{
+							continue;
+						}
+						if (Open.Axis == 0)
+						{
+							if (CX + ClearHX > Open.Plane - 100.0 && CX - ClearHX < Open.Plane + 100.0 &&
+								CY + ClearHY > Open.Pos - 75.0 && CY - ClearHY < Open.Pos + 75.0)
+							{
+								bValid = false;
+								break;
+							}
 						}
 						else
 						{
-							for (int32 rr = R0; rr <= R1 && bValid; ++rr)
-							{
-								for (int32 cc = C0; cc <= C1; ++cc)
-								{
-									if (Owner[Base + cc + rr * NX] != r)
-									{
-										bValid = false;
-										break;
-									}
-								}
-							}
-						}
-					}
-					const double ClearHX = HX + WalkClear, ClearHY = HY + WalkClear;
-					// 2) keep clear of doorless openings and WorldDoors / the ground-floor entrance
-					if (bValid)
-					{
-						for (const FOpenEntry& Open : Opens)
-						{
-							if (Open.Floor != f)
-							{
-								continue;
-							}
-							if (Open.Axis == 0)
-							{
-								if (CX + ClearHX > Open.Plane - 100.0 && CX - ClearHX < Open.Plane + 100.0 &&
-									CY + ClearHY > Open.Pos - 75.0 && CY - ClearHY < Open.Pos + 75.0)
-								{
-									bValid = false;
-									break;
-								}
-							}
-							else
-							{
-								if (CX + ClearHX > Open.Pos - 75.0 && CX - ClearHX < Open.Pos + 75.0 &&
-									CY + ClearHY > Open.Plane - 100.0 && CY - ClearHY < Open.Plane + 100.0)
-								{
-									bValid = false;
-									break;
-								}
-							}
-						}
-					}
-					if (bValid)
-					{
-						for (const FDoorEntry& Door : Doors)
-						{
-							if (Door.Floor != f)
-							{
-								continue;
-							}
-							const double DP = static_cast<double>(Door.Pos);
-							if (Door.Wall == 0)
-							{
-								if (CX + ClearHX > static_cast<double>(D) * 0.5 - 110.0 &&
-									CY + ClearHY > DP - 80.0 && CY - ClearHY < DP + 80.0) { bValid = false; break; }
-							}
-							else if (Door.Wall == 1)
-							{
-								if (CX - ClearHX < -static_cast<double>(D) * 0.5 + 110.0 &&
-									CY + ClearHY > DP - 80.0 && CY - ClearHY < DP + 80.0) { bValid = false; break; }
-							}
-							else if (Door.Wall == 2)
-							{
-								if (CY + ClearHY > static_cast<double>(W) * 0.5 - 110.0 &&
-									CX + ClearHX > DP - 80.0 && CX - ClearHX < DP + 80.0) { bValid = false; break; }
-							}
-							else
-							{
-								if (CY - ClearHY < -static_cast<double>(W) * 0.5 + 110.0 &&
-									CX + ClearHX > DP - 80.0 && CX - ClearHX < DP + 80.0) { bValid = false; break; }
-							}
-						}
-						// entrance portal of the ground floor is always cut into wall 0 (+X) at Y = 0
-						if (bValid && f == 0)
-						{
-							if (CX + ClearHX > static_cast<double>(D) * 0.5 - 110.0 &&
-								CY + ClearHY > -80.0 && CY - ClearHY < 80.0)
-							{
-								bValid = false;
-							}
-						}
-					}
-					// 3) no overlap with already placed furniture on this floor
-					if (bValid)
-					{
-						for (const FPlacedFurnitureBox& P : Placed)
-						{
-							if (FMath::Abs(CX - P.X) < HX + P.HX + ItemGap && FMath::Abs(CY - P.Y) < HY + P.HY + ItemGap)
+							if (CX + ClearHX > Open.Pos - 75.0 && CX - ClearHX < Open.Pos + 75.0 &&
+								CY + ClearHY > Open.Plane - 100.0 && CY - ClearHY < Open.Plane + 100.0)
 							{
 								bValid = false;
 								break;
 							}
 						}
 					}
-					if (bValid)
+				}
+				if (bValid)
+				{
+					for (const FDoorEntry& Door : Doors)
 					{
-						FThemeFurniturePlacement FP;
-						FP.ActorClass = ClassPath;
-						FP.X = CX;
-						FP.Y = CY;
-						FP.Z = FloorBaseZ[f] + 1.0;
-						FP.Yaw = Yaw;
-						FurniturePlacements.Add(FP);
-						FPlacedFurnitureBox Box;
-						Box.X = CX; Box.Y = CY; Box.HX = HX; Box.HY = HY;
-						Placed.Add(Box);
-						++PlacedInRoom;
+						if (Door.Floor != f)
+						{
+							continue;
+						}
+						const double DP = static_cast<double>(Door.Pos);
+						if (Door.Wall == 0)
+						{
+							if (CX + ClearHX > static_cast<double>(D) * 0.5 - 110.0 &&
+								CY + ClearHY > DP - 80.0 && CY - ClearHY < DP + 80.0) { bValid = false; break; }
+						}
+						else if (Door.Wall == 1)
+						{
+							if (CX - ClearHX < -static_cast<double>(D) * 0.5 + 110.0 &&
+								CY + ClearHY > DP - 80.0 && CY - ClearHY < DP + 80.0) { bValid = false; break; }
+						}
+						else if (Door.Wall == 2)
+						{
+							if (CY + ClearHY > static_cast<double>(W) * 0.5 - 110.0 &&
+								CX + ClearHX > DP - 80.0 && CX - ClearHX < DP + 80.0) { bValid = false; break; }
+						}
+						else
+						{
+							if (CY - ClearHY < -static_cast<double>(W) * 0.5 + 110.0 &&
+								CX + ClearHX > DP - 80.0 && CX - ClearHX < DP + 80.0) { bValid = false; break; }
+						}
 					}
+					// entrance portal of the ground floor is always cut into wall 0 (+X) at Y = 0
+					if (bValid && f == 0)
+					{
+						if (CX + ClearHX > static_cast<double>(D) * 0.5 - 110.0 &&
+							CY + ClearHY > -80.0 && CY - ClearHY < 80.0)
+						{
+							bValid = false;
+						}
+					}
+				}
+				// 3) no overlap with already placed furniture in this room
+				if (bValid)
+				{
+					for (const FPlacedFurnitureBox& P : GR.Placed)
+					{
+						if (FMath::Abs(CX - P.X) < HX + P.HX + ItemGap && FMath::Abs(CY - P.Y) < HY + P.HY + ItemGap)
+						{
+							bValid = false;
+							break;
+						}
+					}
+				}
+				if (bValid)
+				{
+					FThemeFurniturePlacement FP;
+					FP.ActorClass = ClassPath;
+					FP.X = CX;
+					FP.Y = CY;
+					FP.Z = FloorBaseZ[f] + 1.0;
+					FP.Yaw = Yaw;
+					FurniturePlacements.Add(FP);
+					FPlacedFurnitureBox Box;
+					Box.X = CX; Box.Y = CY; Box.HX = HX; Box.HY = HY;
+					GR.Placed.Add(Box);
+					return true;
+				}
+			}
+			return false;
+		};
+		// round-robin passes: every room with free space gets one attempt per pass until target or all rooms full
+		bool bProgress = true;
+		while (FurniturePlacements.Num() < TargetFurniture && bProgress)
+		{
+			bProgress = false;
+			for (FGenFurnitureRoom& GR : GenRooms)
+			{
+				if (FurniturePlacements.Num() >= TargetFurniture)
+				{
+					break;
+				}
+				if (GR.bFull)
+				{
+					continue;
+				}
+				if (TryPlaceFurniture(GR))
+				{
+					bProgress = true;
+				}
+				else
+				{
+					GR.bFull = true;
 				}
 			}
 		}
 	}
-	UE_LOG(LogLiminalSpace, Log, TEXT("Themes: '%s' placed %d theme furniture"), *Theme, FurniturePlacements.Num());
+	UE_LOG(LogLiminalSpace, Log, TEXT("Themes: '%s' placed %d theme furniture (target %d, lights %d)"), *Theme, FurniturePlacements.Num(), TargetFurniture, LightPlacements.Num());
 
 	FString J;
 	J.Reserve(8192);
