@@ -22,11 +22,29 @@ AOfficeFurnitureActor::AOfficeFurnitureActor()
 	// Movable so MeshAsset can be assigned at runtime (SpawnActorFromClass) as well as in the editor
 	MeshComponent->SetMobility(EComponentMobility::Movable);
 	MeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	MeshComponent->SetCollisionObjectType(ECC_WorldStatic);
+	MeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	MeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 
 	PrimaryColor = FLinearColor(0.30f, 0.34f, 0.36f, 1.0f);
 	SecondaryColor = FLinearColor(0.045f, 0.05f, 0.055f, 1.0f);
+}
+
+void AOfficeFurnitureActor::EnableFurniturePhysics()
+{
+	if (!MeshComponent)
+	{
+		return;
+	}
+	// physics needs a movable, fully colliding body; the static meshes carry box simple collision
+	MeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	MeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
+	MeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
+	MeshComponent->SetSimulatePhysics(true);
+	MeshComponent->SetEnableGravity(true);
+	MeshComponent->SetMassOverrideInKg(NAME_None, FMath::Max(0.1f, PhysicsMassKg), true);
+	// damping keeps pushed furniture from sliding/spinning forever and makes stacks settle
+	MeshComponent->SetLinearDamping(0.5f);
+	MeshComponent->SetAngularDamping(1.0f);
 }
 
 void AOfficeFurnitureActor::OnConstruction(const FTransform& Transform)
@@ -47,6 +65,10 @@ void AOfficeFurnitureActor::BeginPlay()
 		MeshComponent->SetStaticMesh(MeshAsset);
 	}
 	RefreshColors();
+	if (bSimulatePhysics)
+	{
+		EnableFurniturePhysics();
+	}
 }
 
 void AOfficeFurnitureActor::RefreshColors()

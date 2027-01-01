@@ -35,6 +35,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Office Furniture")
 	FLinearColor SecondaryColor;
 
+	/** Mass of the simulated rigid body in kilograms. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Office Furniture", meta = (ClampMin = "0.1"))
+	float PhysicsMassKg = 10.0f;
+
+	/** Simulate rigid-body physics at BeginPlay so furniture can be pushed and knocked over. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Office Furniture")
+	bool bSimulatePhysics = true;
+
+	/** Enables rigid-body simulation on MeshComponent (collision, mass and damping). */
+	UFUNCTION(BlueprintCallable, Category = "Office Furniture")
+	void EnableFurniturePhysics();
+
 	/** Runtime recolor: sets both colors and updates the dynamic material instances. */
 	UFUNCTION(BlueprintCallable, Category = "Office Furniture")
 	void SetFurnitureColors(FLinearColor NewPrimaryColor, FLinearColor NewSecondaryColor);
