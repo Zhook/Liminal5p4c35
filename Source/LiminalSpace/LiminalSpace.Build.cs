@@ -11,7 +11,8 @@ public class LiminalSpace : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"Json"
+			"Json",
+			"RHI"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
