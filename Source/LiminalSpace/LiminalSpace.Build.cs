@@ -12,7 +12,10 @@ public class LiminalSpace : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"Json",
-			"RHI"
+			"RHI",
+			"UMG",
+			"Slate",
+			"SlateCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
