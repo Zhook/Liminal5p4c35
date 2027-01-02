@@ -13,7 +13,7 @@ UEther::UEther()
 	Durability = 1.0f;
 	Hardness = 1.0f;
 	Flexibility = 1.0f;
-	Life = 0.01f;
+	Mind = 0.01f;
 }
 
 UEtherCharacterComponent::UEtherCharacterComponent()
@@ -71,7 +71,7 @@ uint64 UEtherCharacterComponent::ComputePartsSignature() const
 		MixFloat(Part->Durability);
 		MixFloat(Part->Hardness);
 		MixFloat(Part->Flexibility);
-		MixFloat(Part->Life);
+		MixFloat(Part->Mind);
 	}
 	return Hash;
 }
@@ -187,7 +187,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 	float TotalDurability = 0.0f;
 	float TotalHardness = 0.0f;
 	float TotalFlexibility = 0.0f;
-	float TotalLife = 0.0f;
+	float TotalMind = 0.0f;
 
 	for (const UEther* Part : EtherParts)
 	{
@@ -203,7 +203,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 		TotalDurability += Part->Durability;
 		TotalHardness += Part->Hardness;
 		TotalFlexibility += Part->Flexibility;
-		TotalLife += Part->Life;
+		TotalMind += Part->Mind;
 	}
 
 	BodyEther->Mass = TotalMass;
@@ -211,7 +211,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 	BodyEther->Durability = TotalDurability;
 	BodyEther->Hardness = TotalHardness;
 	BodyEther->Flexibility = TotalFlexibility;
-	BodyEther->Life = TotalLife;
+	BodyEther->Mind = TotalMind;
 
 	PartsSignature = ComputePartsSignature();
 }

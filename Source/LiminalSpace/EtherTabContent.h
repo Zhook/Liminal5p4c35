@@ -73,7 +73,7 @@ public:
 	FText FieldFlexibilityLabel;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether")
-	FText FieldLifeLabel;
+	FText FieldMindLabel;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether", meta = (ClampMin = "0.1"))
 	float TooltipDelay = 1.0f;
@@ -130,7 +130,7 @@ protected:
 	TObjectPtr<UTextBlock> SumFlexibilityValue;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> SumLifeValue;
+	TObjectPtr<UTextBlock> SumMindValue;
 
 private:
 	float HoverElapsed = 0.0f;

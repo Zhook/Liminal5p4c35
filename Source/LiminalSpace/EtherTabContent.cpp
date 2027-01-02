@@ -73,7 +73,7 @@ UEtherTabContentWidget::UEtherTabContentWidget(const FObjectInitializer& ObjectI
 	FieldDurabilityLabel = NSLOCTEXT("Ether", "FieldDurability", "Durability");
 	FieldHardnessLabel = NSLOCTEXT("Ether", "FieldHardness", "Hardness");
 	FieldFlexibilityLabel = NSLOCTEXT("Ether", "FieldFlexibility", "Flexibility");
-	FieldLifeLabel = NSLOCTEXT("Ether", "FieldLife", "Life");
+	FieldMindLabel = NSLOCTEXT("Ether", "FieldMind", "Mind");
 	TooltipDelay = 1.0f;
 
 	static ConstructorHelpers::FClassFinder<UEtherPartRowWidget> RowClassFinder(TEXT("/Game/UI/WBP_EtherPartRow.WBP_EtherPartRow_C"));
@@ -182,7 +182,7 @@ void UEtherTabContentWidget::ShowTooltip(int32 PartIndex, const TArray<UEther*>&
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldDurabilityLabel.ToString(), *FormatEtherValue(Part->Durability));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldHardnessLabel.ToString(), *FormatEtherValue(Part->Hardness));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldFlexibilityLabel.ToString(), *FormatEtherValue(Part->Flexibility));
-	Text += FString::Printf(TEXT("\n%s: %s"), *FieldLifeLabel.ToString(), *FormatEtherValue(Part->Life));
+	Text += FString::Printf(TEXT("\n%s: %s"), *FieldMindLabel.ToString(), *FormatEtherValue(Part->Mind));
 
 	EtherTooltipText->SetText(FText::FromString(Text));
 	TooltipPanel->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -206,7 +206,7 @@ void UEtherTabContentWidget::RefreshEtherUI()
 	if (SumDurabilityValue) { SumDurabilityValue->SetText(FormatEtherValueText(Body ? Body->Durability : 0.0f)); }
 	if (SumHardnessValue) { SumHardnessValue->SetText(FormatEtherValueText(Body ? Body->Hardness : 0.0f)); }
 	if (SumFlexibilityValue) { SumFlexibilityValue->SetText(FormatEtherValueText(Body ? Body->Flexibility : 0.0f)); }
-	if (SumLifeValue) { SumLifeValue->SetText(FormatEtherValueText(Body ? Body->Life : 0.0f)); }
+	if (SumMindValue) { SumMindValue->SetText(FormatEtherValueText(Body ? Body->Mind : 0.0f)); }
 
 	if (!PartsRows)
 	{
