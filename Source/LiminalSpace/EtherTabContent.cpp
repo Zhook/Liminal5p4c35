@@ -9,10 +9,16 @@
 
 namespace
 {
+	FString FormatEtherNumber(float Value)
+	{
+		// Round to 3 decimals, keep at least one fractional digit: 90 -> "90.0", 1.05263 -> "1.053", 0.01 -> "0.01"
+		const float Rounded = FMath::RoundToFloat(Value * 1000.0f) / 1000.0f;
+		return FString::SanitizeFloat(Rounded, 1);
+	}
+
 	FText FormatEtherValueText(float Value)
 	{
-		// FString::SanitizeFloat keeps at least one fractional digit: 90 -> "90.0", 0.01 -> "0.01"
-		return FText::FromString(FString::SanitizeFloat(Value, 1));
+		return FText::FromString(FormatEtherNumber(Value));
 	}
 }
 
@@ -111,7 +117,7 @@ void UEtherTabContentWidget::NativeTick(const FGeometry& MyGeometry, float InDel
 
 FString UEtherTabContentWidget::FormatEtherValue(float Value)
 {
-	return FString::SanitizeFloat(Value, 1);
+	return FormatEtherNumber(Value);
 }
 
 void UEtherTabContentWidget::HideTooltip()
@@ -193,7 +199,7 @@ void UEtherTabContentWidget::RefreshEtherUI()
 	}
 
 	float TotalMass = 0.0f;
-	float TotalDensity = 0.0f;
+	float TotalSpecificVolume = 0.0f; // sum(mass_i / density_i) over all parts
 	float TotalStrength = 0.0f;
 	float TotalHardness = 0.0f;
 	float TotalFlexibility = 0.0f;
@@ -205,15 +211,21 @@ void UEtherTabContentWidget::RefreshEtherUI()
 			continue;
 		}
 		TotalMass += Part->Mass;
-		TotalDensity += Part->Density;
+		if (Part->Density > KINDA_SMALL_NUMBER)
+		{
+			TotalSpecificVolume += Part->Mass / Part->Density;
+		}
 		TotalStrength += Part->Strength;
 		TotalHardness += Part->Hardness;
 		TotalFlexibility += Part->Flexibility;
 		TotalLife += Part->Life;
 	}
 
+	// Composite body density: rho = sum(mass_i) / sum(mass_i / density_i)
+	const float CompositeDensity = (TotalSpecificVolume > KINDA_SMALL_NUMBER) ? (TotalMass / TotalSpecificVolume) : 0.0f;
+
 	if (SumMassValue) { SumMassValue->SetText(FormatEtherValueText(TotalMass)); }
-	if (SumDensityValue) { SumDensityValue->SetText(FormatEtherValueText(TotalDensity)); }
+	if (SumDensityValue) { SumDensityValue->SetText(FormatEtherValueText(CompositeDensity)); }
 	if (SumStrengthValue) { SumStrengthValue->SetText(FormatEtherValueText(TotalStrength)); }
 	if (SumHardnessValue) { SumHardnessValue->SetText(FormatEtherValueText(TotalHardness)); }
 	if (SumFlexibilityValue) { SumFlexibilityValue->SetText(FormatEtherValueText(TotalFlexibility)); }

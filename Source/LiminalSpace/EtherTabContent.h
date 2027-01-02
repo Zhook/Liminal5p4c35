@@ -84,7 +84,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Ether")
 	TSubclassOf<UEtherPartRowWidget> PartRowClass;
 
-	/** Rebuilds the part list and refreshes the summed field values from the player character's ether component. */
+	/**
+	 * Rebuilds the part list and refreshes the right-side field values from the player character's ether component.
+	 * Mass/Strength/Hardness/Flexibility/Life are sums; Density is the composite body density:
+	 * rho = sum(Mass_i) / sum(Mass_i / Density_i).
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Ether")
 	void RefreshEtherUI();
 
