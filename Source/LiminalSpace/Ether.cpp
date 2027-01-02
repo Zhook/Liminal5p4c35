@@ -18,7 +18,10 @@ UEther::UEther()
 
 UEtherCharacterComponent::UEtherCharacterComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = true;
+
+	BodyEther = CreateDefaultSubobject<UEther>(TEXT("BodyEther"));
 }
 
 void UEtherCharacterComponent::OnRegister()
@@ -33,6 +36,54 @@ void UEtherCharacterComponent::BeginPlay()
 	EnsureDefaultPart();
 }
 
+void UEtherCharacterComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	// Catches direct list/field edits (e.g. Blueprint array nodes or changing a part's properties) as well.
+	UpdateBodyEtherIfChanged();
+}
+
+uint64 UEtherCharacterComponent::ComputePartsSignature() const
+{
+	uint64 Hash = 1469598103934665603ull;
+	auto Mix = [&Hash](uint64 Value)
+	{
+		Hash ^= Value;
+		Hash *= 1099511628211ull;
+	};
+	auto MixFloat = [&Mix](float Value)
+	{
+		uint32 Bits = 0;
+		FMemory::Memcpy(&Bits, &Value, sizeof(Bits));
+		Mix(static_cast<uint64>(Bits));
+	};
+
+	for (const UEther* Part : EtherParts)
+	{
+		Mix(static_cast<uint64>(reinterpret_cast<uintptr_t>(Part)));
+		if (!Part)
+		{
+			continue;
+		}
+		MixFloat(Part->Mass);
+		MixFloat(Part->Density);
+		MixFloat(Part->Strength);
+		MixFloat(Part->Hardness);
+		MixFloat(Part->Flexibility);
+		MixFloat(Part->Life);
+	}
+	return Hash;
+}
+
+void UEtherCharacterComponent::UpdateBodyEtherIfChanged()
+{
+	if (!BodyEther || ComputePartsSignature() != PartsSignature)
+	{
+		RecalculateBodyEther();
+	}
+}
+
 void UEtherCharacterComponent::EnsureDefaultPart()
 {
 	if (EtherParts.Num() == 0)
@@ -40,11 +91,19 @@ void UEtherCharacterComponent::EnsureDefaultPart()
 		UEther* DefaultPart = NewObject<UEther>(this, MakeUniqueObjectName(this, UEther::StaticClass(), TEXT("EtherPart")));
 		EtherParts.Add(DefaultPart);
 	}
+	RecalculateBodyEther();
 }
 
 TArray<UEther*> UEtherCharacterComponent::GetEtherParts()
 {
-	EnsureDefaultPart();
+	if (EtherParts.Num() == 0)
+	{
+		EnsureDefaultPart();
+	}
+	else
+	{
+		UpdateBodyEtherIfChanged();
+	}
 
 	TArray<UEther*> Result;
 	Result.Reserve(EtherParts.Num());
@@ -69,17 +128,92 @@ TArray<UEther*> UEtherCharacterComponent::GetEtherParts()
 	return Result;
 }
 
+UEther* UEtherCharacterComponent::GetBodyEther()
+{
+	UpdateBodyEtherIfChanged();
+	if (!BodyEther)
+	{
+		BodyEther = NewObject<UEther>(this, MakeUniqueObjectName(this, UEther::StaticClass(), TEXT("BodyEther")));
+		RecalculateBodyEther();
+	}
+	return BodyEther;
+}
+
 UEther* UEtherCharacterComponent::AddEtherPart()
 {
 	EnsureDefaultPart();
 	UEther* NewPart = NewObject<UEther>(this, MakeUniqueObjectName(this, UEther::StaticClass(), TEXT("EtherPart")));
 	EtherParts.Add(NewPart);
+	RecalculateBodyEther();
 	return NewPart;
+}
+
+bool UEtherCharacterComponent::RemoveEtherPart(UEther* Part)
+{
+	if (EtherParts.Remove(Part) > 0)
+	{
+		RecalculateBodyEther();
+		return true;
+	}
+	return false;
+}
+
+bool UEtherCharacterComponent::RemoveEtherPartAt(int32 Index)
+{
+	if (EtherParts.IsValidIndex(Index))
+	{
+		EtherParts.RemoveAt(Index);
+		RecalculateBodyEther();
+		return true;
+	}
+	return false;
 }
 
 void UEtherCharacterComponent::ClearEtherParts()
 {
 	EtherParts.Reset();
+	RecalculateBodyEther();
+}
+
+void UEtherCharacterComponent::RecalculateBodyEther()
+{
+	if (!BodyEther)
+	{
+		BodyEther = NewObject<UEther>(this, MakeUniqueObjectName(this, UEther::StaticClass(), TEXT("BodyEther")));
+	}
+
+	float TotalMass = 0.0f;
+	float TotalSpecificVolume = 0.0f; // sum(Mass_i / Density_i)
+	float TotalStrength = 0.0f;
+	float TotalHardness = 0.0f;
+	float TotalFlexibility = 0.0f;
+	float TotalLife = 0.0f;
+
+	for (const UEther* Part : EtherParts)
+	{
+		if (!IsValid(Part))
+		{
+			continue;
+		}
+		TotalMass += Part->Mass;
+		if (Part->Density > KINDA_SMALL_NUMBER)
+		{
+			TotalSpecificVolume += Part->Mass / Part->Density;
+		}
+		TotalStrength += Part->Strength;
+		TotalHardness += Part->Hardness;
+		TotalFlexibility += Part->Flexibility;
+		TotalLife += Part->Life;
+	}
+
+	BodyEther->Mass = TotalMass;
+	BodyEther->Density = (TotalSpecificVolume > KINDA_SMALL_NUMBER) ? (TotalMass / TotalSpecificVolume) : 0.0f;
+	BodyEther->Strength = TotalStrength;
+	BodyEther->Hardness = TotalHardness;
+	BodyEther->Flexibility = TotalFlexibility;
+	BodyEther->Life = TotalLife;
+
+	PartsSignature = ComputePartsSignature();
 }
 
 UEtherCharacterComponent* ULiminalEtherLibrary::GetPlayerEtherComponent(UObject* WorldContextObject)

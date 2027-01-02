@@ -193,43 +193,20 @@ void UEtherTabContentWidget::RefreshEtherUI()
 	ResetEtherTooltip();
 
 	TArray<UEther*> Parts;
+	UEther* Body = nullptr;
 	if (UEtherCharacterComponent* Component = ULiminalEtherLibrary::GetPlayerEtherComponent(this))
 	{
 		Parts = Component->GetEtherParts();
+		// Body Ether is a stored object on the character component; it is recalculated whenever EtherParts changes.
+		Body = Component->GetBodyEther();
 	}
 
-	float TotalMass = 0.0f;
-	float TotalSpecificVolume = 0.0f; // sum(mass_i / density_i) over all parts
-	float TotalStrength = 0.0f;
-	float TotalHardness = 0.0f;
-	float TotalFlexibility = 0.0f;
-	float TotalLife = 0.0f;
-	for (const UEther* Part : Parts)
-	{
-		if (!Part)
-		{
-			continue;
-		}
-		TotalMass += Part->Mass;
-		if (Part->Density > KINDA_SMALL_NUMBER)
-		{
-			TotalSpecificVolume += Part->Mass / Part->Density;
-		}
-		TotalStrength += Part->Strength;
-		TotalHardness += Part->Hardness;
-		TotalFlexibility += Part->Flexibility;
-		TotalLife += Part->Life;
-	}
-
-	// Composite body density: rho = sum(mass_i) / sum(mass_i / density_i)
-	const float CompositeDensity = (TotalSpecificVolume > KINDA_SMALL_NUMBER) ? (TotalMass / TotalSpecificVolume) : 0.0f;
-
-	if (SumMassValue) { SumMassValue->SetText(FormatEtherValueText(TotalMass)); }
-	if (SumDensityValue) { SumDensityValue->SetText(FormatEtherValueText(CompositeDensity)); }
-	if (SumStrengthValue) { SumStrengthValue->SetText(FormatEtherValueText(TotalStrength)); }
-	if (SumHardnessValue) { SumHardnessValue->SetText(FormatEtherValueText(TotalHardness)); }
-	if (SumFlexibilityValue) { SumFlexibilityValue->SetText(FormatEtherValueText(TotalFlexibility)); }
-	if (SumLifeValue) { SumLifeValue->SetText(FormatEtherValueText(TotalLife)); }
+	if (SumMassValue) { SumMassValue->SetText(FormatEtherValueText(Body ? Body->Mass : 0.0f)); }
+	if (SumDensityValue) { SumDensityValue->SetText(FormatEtherValueText(Body ? Body->Density : 0.0f)); }
+	if (SumStrengthValue) { SumStrengthValue->SetText(FormatEtherValueText(Body ? Body->Strength : 0.0f)); }
+	if (SumHardnessValue) { SumHardnessValue->SetText(FormatEtherValueText(Body ? Body->Hardness : 0.0f)); }
+	if (SumFlexibilityValue) { SumFlexibilityValue->SetText(FormatEtherValueText(Body ? Body->Flexibility : 0.0f)); }
+	if (SumLifeValue) { SumLifeValue->SetText(FormatEtherValueText(Body ? Body->Life : 0.0f)); }
 
 	if (!PartsRows)
 	{
