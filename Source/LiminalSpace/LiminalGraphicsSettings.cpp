@@ -56,6 +56,21 @@ namespace
 		return true;
 	}
 
+	/** Calls a parameterless UDLSSLibrary bool function (e.g. IsDLSSSupported) via reflection. */
+	bool CallDlssBoolFunction(UClass* LibraryClass, const TCHAR* FunctionName)
+	{
+		UFunction* Function = FindDlssFunction(LibraryClass, FunctionName);
+		UObject* Target = LibraryClass ? LibraryClass->GetDefaultObject() : nullptr;
+		if (!Function || !Target)
+		{
+			return false;
+		}
+
+		uint8 ReturnValue = 0;
+		Target->ProcessEvent(Function, &ReturnValue);
+		return ReturnValue != 0;
+	}
+
 	/** Screen percentage used for each DLSS quality preset (and for the TSR fallback). */
 	float DlssScreenPercentage(int32 DlssMode)
 	{
@@ -79,9 +94,19 @@ bool ULiminalGraphicsSettings::IsRayTracingAvailable()
 bool ULiminalGraphicsSettings::IsDlssAvailable()
 {
 	UClass* LibraryClass = FindDlssLibraryClass();
-	return LibraryClass != nullptr
-		&& FindDlssFunction(LibraryClass, TEXT("EnableDLSS")) != nullptr
-		&& FindGraphicsCVar(TEXT("r.NGX.DLSS.Enable")) != nullptr;
+	if (LibraryClass == nullptr
+		|| FindDlssFunction(LibraryClass, TEXT("EnableDLSS")) == nullptr
+		|| FindGraphicsCVar(TEXT("r.NGX.DLSS.Enable")) == nullptr)
+	{
+		return false;
+	}
+
+	// The plugin reports false on non-RTX GPUs, outdated drivers or unsupported OS.
+	if (FindDlssFunction(LibraryClass, TEXT("IsDLSSSupported")) != nullptr)
+	{
+		return CallDlssBoolFunction(LibraryClass, TEXT("IsDLSSSupported"));
+	}
+	return true;
 }
 
 void ULiminalGraphicsSettings::ApplyGraphicsSettings(bool bRayTracing, int32 DlssMode)

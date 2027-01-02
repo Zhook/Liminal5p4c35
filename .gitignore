@@ -19,3 +19,9 @@ Saved/
 SourceArt/LiquidWallpaperWang/WangSet*/
 SourceArt/LiquidWallpaperWang/Preview_*.png
 SourceArt/LiquidWallpaper/Preview_*.png
+
+# NVIDIA DLSS / NIS / Streamline plugins are installed locally from the NVIDIA archive (~2 GB)
+Plugins/DLSS/
+Plugins/NIS/
+Plugins/StreamlineCore/
+Plugins/StreamlineNGXCommon/
