@@ -1285,14 +1285,16 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 				GenRooms.Swap(i, j);
 			}
 		}
-		auto TryPlaceFurniture = [&](FGenFurnitureRoom& GR) -> bool
+		auto TryPlaceFurniture = [&](FGenFurnitureRoom& GR, const FString* ForcedClass = nullptr) -> bool
 		{
 			const int32 f = GR.Floor;
 			const int32 r = GR.RoomId;
 			const int32 Base = f * Area;
 			for (int32 Attempt = 0; Attempt < 100; ++Attempt)
 			{
-				const FString& ClassPath = ThemeSel.FurnitureActors[FMath::RandRange(0, ThemeSel.FurnitureActors.Num() - 1)];
+				const FString& ClassPath = (ForcedClass != nullptr)
+					? *ForcedClass
+					: ThemeSel.FurnitureActors[FMath::RandRange(0, ThemeSel.FurnitureActors.Num() - 1)];
 				double HX = 0.0, HY = 0.0;
 				bool bFourYaw = false;
 				FurnitureFootprint(ClassPath, HX, HY, bFourYaw);
@@ -1436,6 +1438,21 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 			}
 			return false;
 		};
+		// One animated enemy chair per generated building: reserve one furniture slot for BP_ChairEnemy
+		// (skeletal mesh + animations, no physics/damage yet) in a random non-stair room on a random floor.
+		if (GenRooms.Num() > 0)
+		{
+			const FString EnemyChairClass = TEXT("/Game/Furniture/Blueprints/BP_ChairEnemy.BP_ChairEnemy_C");
+			const int32 StartRoom = RandInt(0, GenRooms.Num() - 1);
+			for (int32 Attempt = 0; Attempt < GenRooms.Num(); ++Attempt)
+			{
+				FGenFurnitureRoom& GR = GenRooms[(StartRoom + Attempt) % GenRooms.Num()];
+				if (TryPlaceFurniture(GR, &EnemyChairClass))
+				{
+					break;
+				}
+			}
+		}
 		// round-robin passes: every room with free space gets one attempt per pass until target or all rooms full
 		bool bProgress = true;
 		while (FurniturePlacements.Num() < TargetFurniture && bProgress)
