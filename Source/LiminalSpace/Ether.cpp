@@ -10,7 +10,7 @@ UEther::UEther()
 {
 	Mass = 90.0f;
 	Density = 1.0f;
-	Strength = 1.0f;
+	Durability = 1.0f;
 	Hardness = 1.0f;
 	Flexibility = 1.0f;
 	Life = 0.01f;
@@ -68,7 +68,7 @@ uint64 UEtherCharacterComponent::ComputePartsSignature() const
 		}
 		MixFloat(Part->Mass);
 		MixFloat(Part->Density);
-		MixFloat(Part->Strength);
+		MixFloat(Part->Durability);
 		MixFloat(Part->Hardness);
 		MixFloat(Part->Flexibility);
 		MixFloat(Part->Life);
@@ -184,7 +184,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 
 	float TotalMass = 0.0f;
 	float TotalSpecificVolume = 0.0f; // sum(Mass_i / Density_i)
-	float TotalStrength = 0.0f;
+	float TotalDurability = 0.0f;
 	float TotalHardness = 0.0f;
 	float TotalFlexibility = 0.0f;
 	float TotalLife = 0.0f;
@@ -200,7 +200,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 		{
 			TotalSpecificVolume += Part->Mass / Part->Density;
 		}
-		TotalStrength += Part->Strength;
+		TotalDurability += Part->Durability;
 		TotalHardness += Part->Hardness;
 		TotalFlexibility += Part->Flexibility;
 		TotalLife += Part->Life;
@@ -208,7 +208,7 @@ void UEtherCharacterComponent::RecalculateBodyEther()
 
 	BodyEther->Mass = TotalMass;
 	BodyEther->Density = (TotalSpecificVolume > KINDA_SMALL_NUMBER) ? (TotalMass / TotalSpecificVolume) : 0.0f;
-	BodyEther->Strength = TotalStrength;
+	BodyEther->Durability = TotalDurability;
 	BodyEther->Hardness = TotalHardness;
 	BodyEther->Flexibility = TotalFlexibility;
 	BodyEther->Life = TotalLife;

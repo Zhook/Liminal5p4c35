@@ -64,7 +64,7 @@ public:
 	FText FieldDensityLabel;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether")
-	FText FieldStrengthLabel;
+	FText FieldDurabilityLabel;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether")
 	FText FieldHardnessLabel;
@@ -121,7 +121,7 @@ protected:
 	TObjectPtr<UTextBlock> SumDensityValue;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> SumStrengthValue;
+	TObjectPtr<UTextBlock> SumDurabilityValue;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> SumHardnessValue;

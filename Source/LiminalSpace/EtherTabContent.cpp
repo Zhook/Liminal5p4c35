@@ -70,7 +70,7 @@ UEtherTabContentWidget::UEtherTabContentWidget(const FObjectInitializer& ObjectI
 	PartNamePrefix = NSLOCTEXT("Ether", "PartNamePrefix", "Ether part");
 	FieldMassLabel = NSLOCTEXT("Ether", "FieldMass", "Mass");
 	FieldDensityLabel = NSLOCTEXT("Ether", "FieldDensity", "Density");
-	FieldStrengthLabel = NSLOCTEXT("Ether", "FieldStrength", "Strength");
+	FieldDurabilityLabel = NSLOCTEXT("Ether", "FieldDurability", "Durability");
 	FieldHardnessLabel = NSLOCTEXT("Ether", "FieldHardness", "Hardness");
 	FieldFlexibilityLabel = NSLOCTEXT("Ether", "FieldFlexibility", "Flexibility");
 	FieldLifeLabel = NSLOCTEXT("Ether", "FieldLife", "Life");
@@ -179,7 +179,7 @@ void UEtherTabContentWidget::ShowTooltip(int32 PartIndex, const TArray<UEther*>&
 	FString Text = FString::Printf(TEXT("%s %d"), *PartNamePrefix.ToString(), PartIndex + 1);
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldMassLabel.ToString(), *FormatEtherValue(Part->Mass));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldDensityLabel.ToString(), *FormatEtherValue(Part->Density));
-	Text += FString::Printf(TEXT("\n%s: %s"), *FieldStrengthLabel.ToString(), *FormatEtherValue(Part->Strength));
+	Text += FString::Printf(TEXT("\n%s: %s"), *FieldDurabilityLabel.ToString(), *FormatEtherValue(Part->Durability));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldHardnessLabel.ToString(), *FormatEtherValue(Part->Hardness));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldFlexibilityLabel.ToString(), *FormatEtherValue(Part->Flexibility));
 	Text += FString::Printf(TEXT("\n%s: %s"), *FieldLifeLabel.ToString(), *FormatEtherValue(Part->Life));
@@ -203,7 +203,7 @@ void UEtherTabContentWidget::RefreshEtherUI()
 
 	if (SumMassValue) { SumMassValue->SetText(FormatEtherValueText(Body ? Body->Mass : 0.0f)); }
 	if (SumDensityValue) { SumDensityValue->SetText(FormatEtherValueText(Body ? Body->Density : 0.0f)); }
-	if (SumStrengthValue) { SumStrengthValue->SetText(FormatEtherValueText(Body ? Body->Strength : 0.0f)); }
+	if (SumDurabilityValue) { SumDurabilityValue->SetText(FormatEtherValueText(Body ? Body->Durability : 0.0f)); }
 	if (SumHardnessValue) { SumHardnessValue->SetText(FormatEtherValueText(Body ? Body->Hardness : 0.0f)); }
 	if (SumFlexibilityValue) { SumFlexibilityValue->SetText(FormatEtherValueText(Body ? Body->Flexibility : 0.0f)); }
 	if (SumLifeValue) { SumLifeValue->SetText(FormatEtherValueText(Body ? Body->Life : 0.0f)); }

@@ -22,7 +22,7 @@ public:
 	float Density = 1.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether")
-	float Strength = 1.0f;
+	float Durability = 1.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ether")
 	float Hardness = 1.0f;
@@ -36,7 +36,7 @@ public:
 
 /**
  * Character-owned container of Ether parts. By default it holds one part
- * (Mass 90.0, Density 1.0, Strength 1.0, Hardness 1.0, Flexibility 1.0, Life 0.01).
+ * (Mass 90.0, Density 1.0, Durability 1.0, Hardness 1.0, Flexibility 1.0, Life 0.01).
  */
 UCLASS(ClassGroup = (Liminal), meta = (BlueprintSpawnableComponent))
 class LIMINALSPACE_API UEtherCharacterComponent : public UActorComponent
@@ -84,7 +84,7 @@ public:
 
 	/**
 	 * Recalculates the stored BodyEther from EtherParts:
-	 * Mass/Strength/Hardness/Flexibility/Life are sums, Density is the composite body density
+	 * Mass/Durability/Hardness/Flexibility/Life are sums, Density is the composite body density
 	 * rho = sum(Mass_i) / sum(Mass_i / Density_i).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Ether")
