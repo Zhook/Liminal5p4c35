@@ -1063,9 +1063,11 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 	// theme selection (Content/Data/Themes.json); empty lists keep the palette color/roughness fallback
 	const FThemeSelection ThemeSel = LoadThemeSelection(Theme);
 
-	// theme lights: 1..4 random light actors per room per floor (one per 3 room cells),
+	// theme lights: x1.5 of the original 1..4 per room per floor (base Clamp(Ceil(Cells/3),1,4) * 1.5, rounded -> 2..6),
 	// spread across the room cells by farthest-point sampling from the room centroid, mounted at the floor ceiling
 	TArray<FThemeLightPlacement> LightPlacements;
+	// Pre-scaling light slots (old formula) used as the furniture target basis so furniture density is unchanged
+	int32 BaseLightSlots = 0;
 	if (ThemeSel.LightActors.Num() > 0)
 	{
 		for (int32 f = 0; f < NF; ++f)
@@ -1130,7 +1132,10 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 				AvgX /= static_cast<double>(Cells.Num());
 				AvgY /= static_cast<double>(Cells.Num());
 
-				const int32 NumLights = FMath::Clamp(FMath::CeilToInt(static_cast<double>(Cells.Num()) / 3.0), 1, 4);
+				const int32 BaseLights = FMath::Clamp(FMath::CeilToInt(static_cast<double>(Cells.Num()) / 3.0), 1, 4);
+				BaseLightSlots += BaseLights;
+				// 1.5x light count: 1->2, 2->3, 3->5, 4->6 (cells limit and the 192 cap still apply)
+				const int32 NumLights = FMath::Clamp(FMath::RoundToInt(static_cast<double>(BaseLights) * 1.5), 1, 6);
 				TArray<int32> Chosen;
 				int32 First = Cells[0];
 				double FirstDist = TNumericLimits<double>::Max();
@@ -1179,7 +1184,7 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 				}
 				for (int32 c : Chosen)
 				{
-					if (LightPlacements.Num() >= 128)
+					if (LightPlacements.Num() >= 192)
 					{
 						break;
 					}
@@ -1196,10 +1201,12 @@ FString ULiminalSpaceRoomGenerator::GenerateLocalBuildingJsonForTheme(double Wid
 	UE_LOG(LogLiminalSpace, Log, TEXT("Themes: '%s' placed %d theme lights"), *Theme, LightPlacements.Num());
 
 	// theme furniture: physics-enabled office props randomly placed inside non-stair rooms on every floor.
-	// Total target is a random number in [3 * lights, 9 * lights] (lights = placed theme light fixtures).
+	// Total target is a random number in [3 * lights, 9 * lights] using the pre-scaling light count
+	// (BaseLightSlots capped at the old 128 limit), so the x1.5 light increase does not change furniture density.
 	TArray<FThemeFurniturePlacement> FurniturePlacements;
-	const int32 TargetFurniture = (ThemeSel.FurnitureActors.Num() > 0 && LightPlacements.Num() > 0)
-		? FMath::Min(1152, RandInt(3 * LightPlacements.Num(), 9 * LightPlacements.Num()))
+	const int32 FurnitureLightBasis = FMath::Min(128, BaseLightSlots);
+	const int32 TargetFurniture = (ThemeSel.FurnitureActors.Num() > 0 && LightPlacements.Num() > 0 && FurnitureLightBasis > 0)
+		? FMath::Min(1152, RandInt(3 * FurnitureLightBasis, 9 * FurnitureLightBasis))
 		: 0;
 	if (TargetFurniture > 0)
 	{
